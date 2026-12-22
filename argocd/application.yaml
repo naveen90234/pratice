@@ -1,0 +1,37 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: ecommerce-app
+  namespace: argocd
+  # Automatically delete child resources when this Application is deleted
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+
+  source:
+    # ─────────────────────────────────────────────────────────
+    # LOCAL PATH — ArgoCD reads the Helm chart directly from
+    # the cluster-local path via the in-cluster Git workaround.
+    # For a real GitOps flow, replace repoURL with your GitHub
+    # repo URL and set path to helm-chart/ecommerce
+    # ─────────────────────────────────────────────────────────
+    repoURL: https://github.com/naveen90234/pratice.git
+    targetRevision: HEAD
+    path: helm-chart/ecommerce
+    helm:
+      releaseName: ecommerce
+      valueFiles:
+        - values.yaml
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: ecommerce
+
+  syncPolicy:
+    automated:
+      prune: true       # Remove resources no longer in Git
+      selfHeal: true    # Auto-fix manual drift
+    syncOptions:
+      - CreateNamespace=true   # Auto-create the ecommerce namespace
+      - ServerSideApply=true

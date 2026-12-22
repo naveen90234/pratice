@@ -1,0 +1,76 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: checkoutservice
+  labels:
+    app: checkoutservice
+spec:
+  selector:
+    matchLabels:
+      app: checkoutservice
+  replicas: {{ .Values.checkoutservice.replicas }}
+  template:
+    metadata:
+      labels:
+        app: checkoutservice
+    spec:
+      serviceAccountName: default
+      securityContext:
+        fsGroup: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        runAsUser: 1000
+      containers:
+      - name: server
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - ALL
+          privileged: false
+          readOnlyRootFilesystem: true
+        image: {{ .Values.checkoutservice.image }}
+        ports:
+        - containerPort: {{ .Values.checkoutservice.port }}
+        env:
+        - name: PORT
+          value: "{{ .Values.checkoutservice.port }}"
+        - name: PRODUCT_CATALOG_SERVICE_ADDR
+          value: "productcatalogservice:{{ .Values.productcatalogservice.port }}"
+        - name: SHIPPING_SERVICE_ADDR
+          value: "shippingservice:{{ .Values.shippingservice.port }}"
+        - name: PAYMENT_SERVICE_ADDR
+          value: "paymentservice:{{ .Values.paymentservice.port }}"
+        - name: EMAIL_SERVICE_ADDR
+          value: "emailservice:{{ .Values.emailservice.servicePort }}"
+        - name: CURRENCY_SERVICE_ADDR
+          value: "currencyservice:{{ .Values.currencyservice.port }}"
+        - name: CART_SERVICE_ADDR
+          value: "cartservice:{{ .Values.cartservice.port }}"
+        resources:
+          requests:
+            cpu: {{ .Values.checkoutservice.resources.requests.cpu }}
+            memory: {{ .Values.checkoutservice.resources.requests.memory }}
+          limits:
+            cpu: {{ .Values.checkoutservice.resources.limits.cpu }}
+            memory: {{ .Values.checkoutservice.resources.limits.memory }}
+        readinessProbe:
+          grpc:
+            port: {{ .Values.checkoutservice.port }}
+        livenessProbe:
+          grpc:
+            port: {{ .Values.checkoutservice.port }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: checkoutservice
+spec:
+  type: ClusterIP
+  selector:
+    app: checkoutservice
+  ports:
+  - name: grpc
+    port: {{ .Values.checkoutservice.port }}
+    targetPort: {{ .Values.checkoutservice.port }}

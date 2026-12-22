@@ -1,0 +1,67 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: paymentservice
+  labels:
+    app: paymentservice
+spec:
+  selector:
+    matchLabels:
+      app: paymentservice
+  replicas: {{ .Values.paymentservice.replicas }}
+  template:
+    metadata:
+      labels:
+        app: paymentservice
+    spec:
+      serviceAccountName: default
+      terminationGracePeriodSeconds: 5
+      securityContext:
+        fsGroup: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        runAsUser: 1000
+      containers:
+      - name: server
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - ALL
+          privileged: false
+          readOnlyRootFilesystem: true
+        image: {{ .Values.paymentservice.image }}
+        ports:
+        - containerPort: {{ .Values.paymentservice.port }}
+        env:
+        - name: PORT
+          value: "{{ .Values.paymentservice.port }}"
+        - name: DISABLE_PROFILER
+          value: "1"
+        resources:
+          requests:
+            cpu: {{ .Values.paymentservice.resources.requests.cpu }}
+            memory: {{ .Values.paymentservice.resources.requests.memory }}
+          limits:
+            cpu: {{ .Values.paymentservice.resources.limits.cpu }}
+            memory: {{ .Values.paymentservice.resources.limits.memory }}
+        readinessProbe:
+          grpc:
+            port: {{ .Values.paymentservice.port }}
+        livenessProbe:
+          grpc:
+            port: {{ .Values.paymentservice.port }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: paymentservice
+spec:
+  type: ClusterIP
+  selector:
+    app: paymentservice
+  ports:
+  - name: grpc
+    port: {{ .Values.paymentservice.port }}
+    targetPort: {{ .Values.paymentservice.port }}
