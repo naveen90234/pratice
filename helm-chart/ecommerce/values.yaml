@@ -9,7 +9,7 @@ imageTag: "v0.10.1"
 # Frontend
 # ─────────────────────────────────────────────────────────────
 frontend:
-  image: "us-central1-docker.pkg.dev/google-samples/microservices-demo/frontend:2"
+  image: "us-central1-docker.pkg.dev/google-samples/microservices-demo/frontend:3"
   port: 8080
   replicas: 1
   resources:
