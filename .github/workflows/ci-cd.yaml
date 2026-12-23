@@ -230,27 +230,35 @@ jobs:
 
           echo "Updating image tags to build #${BUILD_NUM}"
 
-          # Parse JSON array and update each service image in values.yaml
           echo "$SERVICES" | jq -r '.[]' | while read svc; do
             NEW_IMAGE="${REGISTRY}/${svc}:${BUILD_NUM}"
             echo "  Updating $svc → $NEW_IMAGE"
 
-            # Use python for safe YAML line replacement
-            python3 - <<EOF
-          import re
+            # Replace the ENTIRE image line for this service
+            # Handles any registry (google, ECR, GHCR, etc.)
+            # Pattern: image: "anything/servicename:anything"
+            # Replace: image: "ghcr.io/owner/servicename:buildnum"
+            python3 - <<PYEOF
+          import re, sys
 
           with open("${VALUES}", "r") as f:
               content = f.read()
 
-          # Match: image: ".../<service>:..." and replace the tag
-          pattern = r'(image:\s*"[^"]*/${svc}:)[^"]*(")'
-          replacement = r'\g<1>${BUILD_NUM}\g<2>'
+          # Replace full image value for this specific service
+          # Matches:  image: "<any-registry>/${svc}:<any-tag>"
+          # Replaces: image: "${NEW_IMAGE}"
+          pattern = r'(image:\s*")[^"]*/${svc}:[^"]*(")'
+          replacement = r'\g<1>${NEW_IMAGE}\g<2>'
           new_content = re.sub(pattern, replacement, content)
+
+          if new_content == content:
+              print(f"  ⚠️  No match found for ${svc} in values.yaml")
+          else:
+              print(f"  ✅ ${svc} → ${NEW_IMAGE}")
 
           with open("${VALUES}", "w") as f:
               f.write(new_content)
-          EOF
-            echo "  ✅ $svc updated"
+          PYEOF
           done
 
       - name: Show diff
