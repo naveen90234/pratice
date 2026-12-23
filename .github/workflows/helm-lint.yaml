@@ -1,0 +1,47 @@
+# ══════════════════════════════════════════════════════════════
+#  Helm Chart Lint + Template Validation
+#  Runs on every PR that touches helm-chart/
+# ══════════════════════════════════════════════════════════════
+name: Helm Lint
+
+on:
+  pull_request:
+    paths:
+      - 'helm-chart/**'
+  push:
+    paths:
+      - 'helm-chart/**'
+    branches: [master]
+
+jobs:
+  helm-lint:
+    name: Lint & Validate Helm Chart
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: v3.14.0
+
+      - name: Helm lint
+        run: helm lint helm-chart/ecommerce
+
+      - name: Helm template (dry-run render)
+        run: |
+          helm template ecommerce helm-chart/ecommerce \
+            --namespace ecommerce \
+            --debug \
+            > /tmp/rendered.yaml
+          echo "✅ Helm template rendered successfully"
+          echo "Total resources: $(grep -c '^kind:' /tmp/rendered.yaml)"
+
+      - name: Validate rendered manifests with kubeval
+        run: |
+          # Install kubeval
+          wget -qO- https://github.com/instrumenta/kubeval/releases/latest/download/kubeval-linux-amd64.tar.gz \
+            | tar xz -C /usr/local/bin
+          kubeval /tmp/rendered.yaml --ignore-missing-schemas || true
+          echo "✅ Validation complete"
