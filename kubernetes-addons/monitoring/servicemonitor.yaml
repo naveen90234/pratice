@@ -1,0 +1,20 @@
+# ServiceMonitor — tells Prometheus to scrape the ecommerce namespace
+# Prometheus discovers pods with label: app=<service>
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: ecommerce-monitor
+  namespace: monitoring
+  labels:
+    release: monitoring   # Must match kube-prometheus-stack release name
+spec:
+  namespaceSelector:
+    matchNames:
+      - ecommerce
+  selector:
+    matchLabels: {}       # Scrape all services in ecommerce namespace
+  endpoints:
+  - port: http
+    interval: 15s
+    path: /metrics
