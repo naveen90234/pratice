@@ -1,0 +1,53 @@
+# ══════════════════════════════════════════════════════════════
+#  ArgoCD Image Updater
+#  Local alternative to: ECR Image Updater + Lambda triggers
+#
+#  Watches GHCR for new image tags → auto-commits to Git →
+#  ArgoCD syncs to cluster
+#
+#  Install first:
+#  kubectl apply -n argocd \
+#    -f https://raw.githubusercontent.com/argoproj-labs/argocd-image-updater/stable/manifests/install.yaml
+# ══════════════════════════════════════════════════════════════
+
+# Secret for GHCR access (GitHub Container Registry)
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: ghcr-credentials
+  namespace: argocd
+  labels:
+    argocd.argoproj.io/secret-type: repository
+type: Opaque
+stringData:
+  type: helm
+  url: ghcr.io
+  username: naveen90234
+  # Store your GitHub PAT in a GitHub Actions secret → pass here
+  # For local: replace with your actual PAT
+  password: "YOUR_GITHUB_PAT"
+
+# ConfigMap — tells Image Updater which registries to watch
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argocd-image-updater-config
+  namespace: argocd
+data:
+  registries.conf: |
+    registries:
+    - name: GitHub Container Registry
+      api_url: https://ghcr.io
+      prefix: ghcr.io
+      insecure: false
+      credentials: secret:argocd/ghcr-credentials#password
+      defaultns: naveen90234
+  # Write back strategy: Image Updater commits new tag to Git
+  # ArgoCD then syncs the new tag to cluster
+  git.commit-message-template: |
+    ci: auto-update image tags [Image Updater]
+    {{ range .AppChanges -}}
+    - {{ .Image }}: {{ .OldTag }} → {{ .NewTag }}
+    {{ end -}}
