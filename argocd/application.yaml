@@ -3,19 +3,33 @@ kind: Application
 metadata:
   name: ecommerce-app
   namespace: argocd
-  # Automatically delete child resources when this Application is deleted
   finalizers:
     - resources-finalizer.argocd.argoproj.io
+  # ── ArgoCD Image Updater annotations ──────────────────────
+  # Watches GHCR for new tags → auto-commits values.yaml → ArgoCD syncs
+  annotations:
+    argocd-image-updater.argoproj.io/image-list: |
+      frontend=ghcr.io/naveen90234/frontend,
+      cartservice=ghcr.io/naveen90234/cartservice,
+      adservice=ghcr.io/naveen90234/adservice,
+      checkoutservice=ghcr.io/naveen90234/checkoutservice,
+      currencyservice=ghcr.io/naveen90234/currencyservice,
+      emailservice=ghcr.io/naveen90234/emailservice,
+      loadgenerator=ghcr.io/naveen90234/loadgenerator,
+      paymentservice=ghcr.io/naveen90234/paymentservice,
+      productcatalogservice=ghcr.io/naveen90234/productcatalogservice,
+      recommendationservice=ghcr.io/naveen90234/recommendationservice,
+      shippingservice=ghcr.io/naveen90234/shippingservice
+    # Use semver or latest tag strategy
+    argocd-image-updater.argoproj.io/update-strategy: latest
+    # Write back to Git (values.yaml) instead of patching live cluster
+    argocd-image-updater.argoproj.io/write-back-method: git
+    argocd-image-updater.argoproj.io/git-branch: master
+
 spec:
   project: default
 
   source:
-    # ─────────────────────────────────────────────────────────
-    # LOCAL PATH — ArgoCD reads the Helm chart directly from
-    # the cluster-local path via the in-cluster Git workaround.
-    # For a real GitOps flow, replace repoURL with your GitHub
-    # repo URL and set path to helm-chart/ecommerce
-    # ─────────────────────────────────────────────────────────
     repoURL: https://github.com/naveen90234/pratice.git
     targetRevision: HEAD
     path: helm-chart/ecommerce
@@ -30,8 +44,8 @@ spec:
 
   syncPolicy:
     automated:
-      prune: true       # Remove resources no longer in Git
-      selfHeal: true    # Auto-fix manual drift
+      prune: true       # Remove resources deleted from Git
+      selfHeal: true    # Revert any manual cluster changes
     syncOptions:
-      - CreateNamespace=true   # Auto-create the ecommerce namespace
+      - CreateNamespace=true
       - ServerSideApply=true
