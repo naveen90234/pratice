@@ -44,7 +44,7 @@ cartservice:
 productcatalogservice:
   image: "us-central1-docker.pkg.dev/google-samples/microservices-demo/productcatalogservice:v0.10.1"
   port: 3550
-  replicas: 1
+  replicas: 2
   resources:
     requests:
       cpu: 100m
