@@ -1,0 +1,33 @@
+daemonset:
+  filebeatConfig:
+    filebeat.yml: |
+      filebeat.inputs:
+      - type: container
+        paths:
+          - /var/log/containers/*.log
+        processors:
+        - add_kubernetes_metadata:
+            host: ${NODE_NAME}
+            matchers:
+            - logs_path:
+                logs_path: "/var/log/containers/"
+
+      output.elasticsearch:
+        hosts: ["http://elasticsearch-master.logging.svc.cluster.local:9200"]
+        index: "filebeat-%{[agent.version]}-%{+yyyy.MM.dd}"
+
+      setup.template.name: "filebeat"
+      setup.template.pattern: "filebeat-*"
+      setup.ilm.enabled: false
+
+  hostNetworking: true
+  tolerations:
+  - operator: Exists
+
+resources:
+  requests:
+    cpu: "50m"
+    memory: "100Mi"
+  limits:
+    cpu: "200m"
+    memory: "200Mi"
